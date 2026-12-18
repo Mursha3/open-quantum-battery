@@ -1,0 +1,74 @@
+{
+  "pair_fast": {
+    "2": {
+      "P_avg": 2.092598,
+      "W_hold": 2.18311,
+      "Gamma_P": 1.186873,
+      "Gamma_W": 0.938903,
+      "dark_rate_end": 0.875154,
+      "max_log_neg": 0.847975
+    },
+    "3": {
+      "P_avg": 2.31784,
+      "W_hold": 2.969046,
+      "Gamma_P": 0.875268,
+      "Gamma_W": 0.856115,
+      "dark_rate_end": 0.9853,
+      "max_log_neg": 0.816263
+    },
+    "4": {
+      "P_avg": 3.983329,
+      "W_hold": 4.129699,
+      "Gamma_P": 1.159895,
+      "Gamma_W": 0.88701,
+      "dark_rate_end": 1.106618,
+      "max_log_neg": 1.042241
+    },
+    "5": {
+      "P_avg": 3.905776,
+      "W_hold": 3.688203,
+      "Gamma_P": 0.922455,
+      "Gamma_W": 0.640237,
+      "dark_rate_end": 1.288974,
+      "max_log_neg": 0.986114
+    }
+  },
+  "subrad": {
+    "2": {
+      "P_avg": 0.793053,
+      "W_hold": 1.677909,
+      "Gamma_P": 0.449801,
+      "Gamma_W": 0.721628,
+      "dark_rate_end": 0.070238,
+      "max_log_neg": 0.822777,
+      "retention": 0.945832
+    },
+    "3": {
+      "P_avg": 2.078652,
+      "W_hold": 3.479161,
+      "Gamma_P": 0.784945,
+      "Gamma_W": 1.003205,
+      "dark_rate_end": 0.925618,
+      "max_log_neg": 0.022445,
+      "retention": 0.742377
+    },
+    "4": {
+      "P_avg": 2.809909,
+      "W_hold": 4.664229,
+      "Gamma_P": 0.81821,
+      "Gamma_W": 1.001821,
+      "dark_rate_end": 0.950907,
+      "max_log_neg": 0.017685,
+      "retention": 0.744105
+    },
+    "5": {
+      "P_avg": 3.690092,
+      "W_hold": 5.927445,
+      "Gamma_P": 0.871515,
+      "Gamma_W": 1.028947,
+      "dark_rate_end": 0.976755,
+      "max_log_neg": 0.05806,
+      "retention": 0.747288
+    }
+  }
+}
