@@ -1,5 +1,7 @@
 # Open Quantum Battery: Thermodynamic Auditing and Antiferromagnetic Dimer Stabilization
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25416978.svg)](https://doi.org/10.5281/zenodo.25416978)
+
 This repository is a numerical study of small open quantum batteries: 2 to 8 qubits that store energy while they interact with a noisy environment. Energy is stored in dark singlet pairs (dimers) that are protected by an antiferromagnetic exchange gap, and every step (charging, storage, discharge, transfer to a receiver) is checked against the first and second laws of thermodynamics. Eight rounds of simulation show which mechanisms survive realistic noise and full work accounting, and which popular shortcuts fail. All stored results can be checked with one command.
 
 | Key number | Value |
@@ -178,4 +180,4 @@ This list is not a full literature review.
 
 ## License & Citation
 
-Released under the [MIT License](LICENSE). To cite this repository, use [CITATION.cff](CITATION.cff).
+Released under the [MIT License](LICENSE). To cite this repository, use [CITATION.cff](CITATION.cff). Version 1.0.0 is archived on Zenodo: [10.5281/zenodo.25416979](https://doi.org/10.5281/zenodo.25416979).
