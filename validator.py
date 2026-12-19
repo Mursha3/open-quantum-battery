@@ -878,3 +878,177 @@ def validate_round6_rtn(
         "first_law_err": fl_err,
         "mesolve_err": mesolve_err,
     }
+
+
+def validate_round7_cavity(
+    sim_result: dict[str, Any],
+    *,
+    first_law_tol: float = 1e-5,
+    fock_tail_tol: float = 1e-4,
+    fock_conv_tol: float = 1e-5,
+    check_fock_conv: bool = True,
+    check_step_conv: bool = True,
+    check_second_law: bool = True,
+) -> tuple[bool, dict[str, Any]]:
+    """
+    Validate Round 7 explicit Cavity-Dimer QED simulation:
+    - Hermiticity, Trace == 1, PSD >= -1e-6
+    - Fock truncation tail max_fock_tail < fock_tail_tol
+    - First-Law error < first_law_tol
+    - Spohn Second Law Sigma_total >= -1e-5 (when check_second_law=True)
+    - Fock cutoff convergence (N_fock vs N_fock + 2 observable diff < fock_conv_tol)
+    - 2x temporal grid convergence (< 0.5% on W_hold)
+    """
+    from sim_r7 import simulate_cavity_dimer_hold
+
+    states = list(sim_result.get("states", []))
+    failures, max_herm_err, max_trace_err, min_eigval = _check_states_validity(states)
+
+    m = sim_result["metrics"]
+    cfg = sim_result["config"]
+    fl_err = float(m["first_law_err"])
+    if fl_err >= first_law_tol:
+        failures.append(f"Cavity First-Law error {fl_err:.3e} >= {first_law_tol:.1e}")
+
+    fock_tail = float(m["max_fock_tail"])
+    if fock_tail >= fock_tail_tol:
+        failures.append(f"Cavity Fock tail {fock_tail:.3e} >= {fock_tail_tol:.1e}")
+
+    if check_second_law and float(m["Sigma_total"]) < -1e-5:
+        failures.append(f"Cavity Spohn entropy violation: Sigma_total = {m['Sigma_total']:.3e} < -1e-5")
+
+    fock_conv_err = 0.0
+    step_conv_err = 0.0
+    if check_fock_conv:
+        larger = simulate_cavity_dimer_hold(
+            sim_result["rho_q_init"],
+            n_qubits=cfg["n_qubits"],
+            n_fock=int(cfg["n_fock"]) + 2,
+            tau_hold=cfg["tau_hold"],
+            g0=cfg["g0"],
+            delta_g_vec=cfg["delta_g_vec"],
+            Delta_c=cfg["Delta_c"],
+            kappa=cfg["kappa"],
+            J_gap=cfg["J_gap"],
+            Delta_gap=cfg["Delta_gap"],
+            J_cross_ratio=cfg["J_cross_ratio"],
+            detunings=cfg["detunings"],
+            gamma_1_loc=cfg["gamma_1_loc"],
+            gamma_phi_loc=cfg["gamma_phi_loc"],
+            T_ratio=cfg["T_ratio"],
+            phi_spectrum=cfg["phi_spectrum"],
+            me_mode=cfg["me_mode"],
+            cluster_tol=cfg["cluster_tol"],
+            n_steps=cfg["n_steps"],
+            rtol=cfg["rtol"],
+            atol=cfg["atol"],
+            store_states=False,
+        )
+        fock_conv_err = max(
+            abs(float(larger["metrics"]["W_hold"]) - float(m["W_hold"])),
+            abs(float(larger["metrics"]["E_hold"]) - float(m["E_hold"])),
+        )
+        if fock_conv_err >= fock_conv_tol:
+            failures.append(f"Fock cutoff convergence error {fock_conv_err:.3e} >= {fock_conv_tol:.1e}")
+
+    if check_step_conv:
+        fine = simulate_cavity_dimer_hold(
+            sim_result["rho_q_init"],
+            n_qubits=cfg["n_qubits"],
+            n_fock=cfg["n_fock"],
+            tau_hold=cfg["tau_hold"],
+            g0=cfg["g0"],
+            delta_g_vec=cfg["delta_g_vec"],
+            Delta_c=cfg["Delta_c"],
+            kappa=cfg["kappa"],
+            J_gap=cfg["J_gap"],
+            Delta_gap=cfg["Delta_gap"],
+            J_cross_ratio=cfg["J_cross_ratio"],
+            detunings=cfg["detunings"],
+            gamma_1_loc=cfg["gamma_1_loc"],
+            gamma_phi_loc=cfg["gamma_phi_loc"],
+            T_ratio=cfg["T_ratio"],
+            phi_spectrum=cfg["phi_spectrum"],
+            me_mode=cfg["me_mode"],
+            cluster_tol=cfg["cluster_tol"],
+            n_steps=2 * int(cfg["n_steps"]) - 1,
+            rtol=min(float(cfg["rtol"]) * 0.1, 1e-9),
+            atol=min(float(cfg["atol"]) * 0.1, 1e-11),
+            store_states=False,
+        )
+        step_conv_err = abs(float(fine["metrics"]["W_hold"]) - float(m["W_hold"])) / max(abs(float(fine["metrics"]["W_hold"])), 1e-2)
+        if step_conv_err >= 0.005:
+            failures.append(f"Cavity 2x step convergence error {step_conv_err:.5f} >= 0.005")
+
+    passed = len(failures) == 0
+    return passed, {
+        "passed": passed,
+        "failures": failures,
+        "max_herm_err": max_herm_err,
+        "max_trace_err": max_trace_err,
+        "min_eigval": min_eigval,
+        "first_law_err": fl_err,
+        "fock_tail": fock_tail,
+        "fock_conv_err": fock_conv_err,
+        "step_conv_err": step_conv_err,
+    }
+
+
+def validate_round8_subspace(
+    sim_result: dict[str, Any],
+    *,
+    first_law_tol: float = 1e-5,
+    fock_tail_tol: float = 1e-4,
+    herm_tol: float = 1e-6,
+    trace_tol: float = 1e-6,
+    psd_tol: float = -1e-6,
+    ref_metrics: dict[str, Any] | None = None,
+    ref_tol: float = 1e-5,
+) -> tuple[bool, dict[str, Any]]:
+    """
+    Validate Round 8 excitation-truncated subspace simulation:
+    - Hermiticity, Trace == 1, PSD >= -1e-6
+    - Fock truncation tail max_fock_tail < fock_tail_tol
+    - First-Law error |Delta E - (W_all + Q)| < first_law_tol
+    - Optional 1-to-1 comparison against full Hilbert-space reference (< ref_tol)
+    """
+    m = sim_result["metrics"]
+    failures: list[str] = []
+
+    fl_err = float(m["first_law_err"])
+    if fl_err >= first_law_tol:
+        failures.append(f"R8 First-Law error {fl_err:.3e} >= {first_law_tol:.1e}")
+
+    ftail = float(m.get("max_fock_tail", 0.0))
+    if ftail >= fock_tail_tol:
+        failures.append(f"R8 Fock tail {ftail:.3e} >= {fock_tail_tol:.1e}")
+
+    herm = float(m.get("herm_err", 0.0))
+    tr_err = float(m.get("trace_err", 0.0))
+    min_ev = float(m.get("min_eigval", 0.0))
+    if herm >= herm_tol:
+        failures.append(f"R8 Hermiticity error {herm:.3e} >= {herm_tol:.1e}")
+    if tr_err >= trace_tol:
+        failures.append(f"R8 Trace error {tr_err:.3e} >= {trace_tol:.1e}")
+    if min_ev < psd_tol:
+        failures.append(f"R8 PSD violation min_eigval = {min_ev:.3e} < {psd_tol:.1e}")
+
+    ref_err = 0.0
+    if ref_metrics is not None:
+        for key in ("E_emit", "E_B_end"):
+            if key in m and key in ref_metrics:
+                ref_err = max(ref_err, abs(float(m[key]) - float(ref_metrics[key])))
+        if ref_err >= ref_tol:
+            failures.append(f"R8 subspace vs full-Hilbert mismatch {ref_err:.3e} >= {ref_tol:.1e}")
+
+    passed = len(failures) == 0
+    return passed, {
+        "passed": passed,
+        "failures": failures,
+        "first_law_err": fl_err,
+        "fock_tail": ftail,
+        "herm_err": herm,
+        "trace_err": tr_err,
+        "min_eigval": min_ev,
+        "ref_err": ref_err,
+    }

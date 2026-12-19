@@ -1,0 +1,3 @@
+# Extra dependency for regenerating the figures with the plot_*.py scripts.
+-r requirements.txt
+matplotlib==3.11.2

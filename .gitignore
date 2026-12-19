@@ -2,6 +2,7 @@
 .venv/
 venv/
 __pycache__/
+*.pyc
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
@@ -13,3 +14,14 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# LaTeX temporary files
+*.aux
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Private drafts, never published
+outreach_drafts/
