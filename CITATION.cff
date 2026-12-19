@@ -1,11 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this software or dataset, please cite it using the metadata below."
+type: software
 title: "Open Quantum Battery: Thermodynamic Auditing and Antiferromagnetic Dimer Stabilization"
 authors:
-  - alias: "Mursha"
-    website: "https://github.com/Mursha3"
+  - given-names: "Marcel"
+    family-names: "Koza"
 version: "1.0.0"
-date-released: "2026-12-18"
+date-released: "2026-12-19"
 license: "MIT"
 repository-code: "https://github.com/Mursha3/open-quantum-battery"
 keywords:
