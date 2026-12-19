@@ -24,7 +24,7 @@ Dla antysymetrycznej asymetrii $\delta g_{1,2} = \pm\delta g$ mamy $g_{\mathrm{e
 
 Rozpatrzono trzy poziomy analityczne:
 1. **2-poziomowy perturbacyjny Lorentzian Purcella (P2):** $\Gamma_{\mathrm{Purcell}}(\Delta_c) = \frac{g_{\mathrm{eff}}^2 \kappa_{\mathrm{eff}}}{(\Delta_c+4J_{\mathrm{gap}})^2 + (\kappa_{\mathrm{eff}}/2)^2}$, gdzie $\kappa_{\mathrm{eff}} = \kappa(1+n_{\mathrm{th}})$.
-2. **2-poziomowy dokładny niehermitowski (E2):** gałąź singletowa wartości własnej $\lambda_S$ macierzy $`\begin{pmatrix}0 & g_{\mathrm{eff}}\\ g_{\mathrm{eff}} & \Delta_{\mathrm{eff}}-i\kappa/2\end{pmatrix}`$, $\Gamma_{\mathrm{E2}} = -2\operatorname{Im}(\lambda_S)$ (nasyca się na $\kappa/2$ dla $g_{\mathrm{eff}}\ge \kappa/4$).
+2. **2-poziomowy dokładny niehermitowski (E2):** gałąź singletowa wartości własnej $\lambda_S$ macierzy $`\begin{pmatrix}0 & g_{\mathrm{eff}}\\ g_{\mathrm{eff}} & \Delta_{\mathrm{eff}}-i\kappa/2\end{pmatrix}`$, $\Gamma_{\mathrm{E2}} = -2\mathrm{Im}(\lambda_S)$ (nasyca się na $\kappa/2$ dla $g_{\mathrm{eff}}\ge \kappa/4$).
 3. **3-poziomowy dokładny niehermitowski (E3):** macierz w $`\{|S,0\rangle, |gg,1\rangle, |T_0,0\rangle\}`$ z blokiem jasnego trypletu $g_B$ i energią $4J_{\mathrm{gap}}$, która uwzględnia **przesunięcie polaritonowe (Lamb shift)**:
    ```math
    (\Delta_c^\star + 4J_{\mathrm{gap}})\,4J_{\mathrm{gap}} = g_B^2 \quad\Rightarrow\quad \Delta_c^\star = -4J_{\mathrm{gap}} + \frac{g_B^2}{4J_{\mathrm{gap}}}.
