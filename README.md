@@ -4,6 +4,8 @@
 
 This repository is a numerical study of small open quantum batteries: 2 to 8 qubits that store energy while they interact with a noisy environment. Energy is stored in dark singlet pairs (dimers) that are protected by an antiferromagnetic exchange gap, and every step (charging, storage, discharge, transfer to a receiver) is checked against the first and second laws of thermodynamics. Eight rounds of simulation show which mechanisms survive realistic noise and full work accounting, and which popular shortcuts fail. All stored results can be checked with one command.
 
+**Technical note:** [PDF](paper/technical_note.pdf), [LaTeX source](paper/technical_note.tex). Not peer reviewed.
+
 | Key number | Value |
 | :--- | :--- |
 | Rounds completed | 8 |
@@ -176,7 +178,7 @@ Using dark states and collective dissipation to protect quantum batteries is an 
 - Khoudiri, Ullah, El Allati, Müstecaplıoğlu, "Collective-dissipation-induced dark and metastable-like states for enhanced quantum battery performance" (2026), [arXiv:2608.09693](https://arxiv.org/abs/2608.09693).
 - Cheng, Hu, "Extractable Work from Collective Dark-State Charging of Quantum Batteries" (2026), [arXiv:2611.15416](https://arxiv.org/abs/2611.15416).
 
-This list is not a full literature review.
+This list is not a full literature review. The [technical note](paper/technical_note.pdf) has 24 references.
 
 ## License & Citation
 
