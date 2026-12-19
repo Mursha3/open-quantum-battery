@@ -1,0 +1,434 @@
+% Technical note for the open-quantum-battery repository, version 1.0.0.
+%
+% How to compile on Overleaf: upload this file together with the five PNG
+% figures named below (same folder or parent folder), then press Recompile.
+% Standard packages only, no bibliography file, pdfLaTeX.
+%
+% Every reference was checked against the Crossref or arXiv record.
+%
+% Every number comes from experiments*.csv, results_r*/*.json or REPORT_ROUND*.md.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../}{./}}
+
+\newcommand{\Jgap}{J_{\mathrm{gap}}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\geff}{g_{\mathrm{eff}}}
+\newcommand{\Wload}{W_{\mathrm{load}}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\title{Thermodynamic Auditing of Dark-State Quantum Batteries:\\
+Polariton-Shifted Purcell Leakage, Charge-Noise-Robust Control\\
+and Battery-to-Load Work Transfer}
+
+\author{Marcel Koza\\
+\small Independent researcher}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We study small open quantum batteries (two to eight qubits) that store energy in dark singlet pairs protected by an antiferromagnetic exchange gap. Every stage, from charging to the delivery of work to a receiver, is audited against the first and second laws of thermodynamics. Three results stand out. First, unequal coupling of a dimer to a shared cavity opens a forbidden Purcell decay channel. Its resonance does not lie at the bare detuning $-4\Jgap=-1.00$ but at $-0.82$, because the cavity also hybridizes with the bright triplet. A three-level non-Hermitian Hamiltonian gives this shift in closed form. Second, pulses optimized jointly for frequency errors and exchange noise move the point at which the twofold noise reduction is lost from $12.75\%$ to $18.83\%$ exchange noise, at the cost of $46\%$ longer gates. Third, stored energy can be released by a phase trigger that needs almost no work and transferred through a cavity bus to receiver qubits. In the noisy four-qubit case the receivers hold extractable work equal to $32.0\%$ of the charging work, and a shared cavity serves at most three dimers above $60\%$ net emission efficiency. The results are numerical, apply to cryogenic micro-scale devices, and can be checked with one command.
+\end{abstract}
+
+\section{Introduction and Scope}
+
+A quantum battery is a small quantum system that is charged by external control and later returns work. The maximum work that a cyclic unitary process can extract from a state is its ergotropy~\cite{allahverdyan2004}. Early work showed that entangling operations can increase the work extracted from many copies of a battery~\cite{alicki2013}. A real battery is open: it relaxes and loses phase coherence while it waits. One known answer is to store the energy in dark states, which do not couple to a collective environment~\cite{quach2020}. Recent preprints study dark and metastable states created by collective dissipation~\cite{khoudiri2026}, dark-state charging through a common lossy resonator~\cite{cheng2026}, ergotropy of two- and four-qubit chains under local and collective noise~\cite{grazi2026}, and protection of ergotropy by detuning an intermediate cavity~\cite{jawad2026}.
+
+This note does not claim dark-state storage as new. It asks a narrower question: which parts of the advantage remain when all work is counted, when competing batteries receive equal control resources, and when the collective environment is replaced by an explicit lossy cavity? The study took eight rounds. Several early conclusions were refuted in later rounds, and these corrections are part of the record.
+
+The scope is micro-scale storage on a cryogenic quantum chip, with Si/SiGe spin qubits coupled to a microwave resonator as the reference platform. Strong coupling of a single electron spin to a microwave photon has been shown in silicon double quantum dots~\cite{mi2018,samkharadze2018}.
+Macroscopic energy storage is outside the scope, and no efficiency in this note includes cooling power or control electronics.
+
+\section{Physical Model and Thermodynamic Validation Framework}
+
+\subsection{Battery, gap and noise}
+
+We set $\hbar=1$. The battery has $N$ qubits with
+\begin{equation}
+H_B=\frac{\omega_0}{2}\sum_{i=1}^{N}\left(\sigma^z_i+I\right),\qquad \omega_0=2.0 ,
+\end{equation}
+so the empty state has zero energy and one excitation is worth $2.0$ units. Times are given in the corresponding code units. Qubits are grouped in pairs (dimers) with the exchange gap
+\begin{equation}
+H_{\mathrm{gap}}=\Jgap\left(\sigma^x_1\sigma^x_2+\sigma^y_1\sigma^y_2+\Delta_{\mathrm{gap}}\,\sigma^z_1\sigma^z_2\right),\qquad \Jgap>0 .
+\end{equation}
+The singlet $\ket{S}$ has energy $-(2+\Delta_{\mathrm{gap}})\Jgap$, the triplet $\ket{T_0}$ has $(2-\Delta_{\mathrm{gap}})\Jgap$, and $\ket{gg}$ has $\Delta_{\mathrm{gap}}\Jgap$. For $\Delta_{\mathrm{gap}}=1$ the gap between singlet and triplet is $4\Jgap$. The gap stays below the level crossing at $\Jgap=\omega_0/4$; the working point is $\Jgap=0.25$. A dimer stores one excitation, so a singlet battery can hold at most half of the energy of a fully excited register.
+
+The environment acts through collective decay ($\gamma_1=0.06$), collective dephasing ($\gamma_\phi=0.18$) and weaker local channels with relative strength $r=0.10$. In the storage model of Rounds 5 and 6 the baths satisfy detailed balance at temperature $T$, and dephasing has a $1/f$ spectrum with a white floor. We use two master equations in Lindblad form~\cite{lindblad1976}. The \emph{Local} equation uses bare jump operators. The \emph{Global} equation uses jump operators between eigenstates of the full Hamiltonian, including the gap. The choice matters: a local equation can violate the second law~\cite{levy2014}, and the two approaches have different ranges of validity~\cite{hofer2017}.
+
+In Rounds 7 and 8 the collective decay channel is replaced by a lossy cavity mode with linewidth $\kappa$ and detuning $\Delta_c$:
+\begin{equation}
+H_{\mathrm{cav}}=(\omega_0+\Delta_c)\,a^\dagger a+\sum_k g_k\left(\sigma^+_k a+\sigma^-_k a^\dagger\right),\qquad g_k=g_0(1+\delta g_k).
+\end{equation}
+
+\subsection{Accounting of work, heat and entropy}
+
+Control pulses $V(t)$ obey $\Vert V\Vert_{\mathrm{op}}\le N\Omega_{\max}$ with $\Omega_{\max}=1$, a slew-rate limit and a bandwidth limit. For every record from Round 4 on we evaluate
+\begin{equation}
+\Delta E=W_{\mathrm{ext}}+Q,\qquad
+W_{\mathrm{ext}}=\int\!\Tr\!\left(\rho\,\dot H\right)dt ,\qquad
+\Sigma=\Delta S_{\mathrm{vN}}-\beta Q\ge 0 ,
+\end{equation}
+where $\Sigma$ is the entropy production in the sense of Spohn~\cite{spohn1978}. Work spent on switching the gap on and off is included. When we quote a conservative net gain, switching work that is paid is subtracted and switching work that is returned is not credited.
+
+Table~\ref{tab:validation} summarizes the checks. The comparison of the two master equations matters. At $T=0$ the Local equation with a strong gap ($\Jgap\ge0.50$) lets the dephasing channel heat the battery from a zero-temperature bath, by up to $+1.692$ units at $r=0.50$ and $\Jgap=1.00$. This violates the second law and is an artefact of the approximation. Storage claims are therefore checked with the Global equation, for which the stored records of Rounds 5 to 8 show no violation.
+
+\begin{table}[ht]
+\centering
+\caption{Validation checks and the worst values found in the stored records. All $849$ records in eight CSV tables are marked as validated.}
+\label{tab:validation}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Check & Limit & Worst stored value & Records \\
+\midrule
+First-law residual, Round 4 & $10^{-5}$ & $3.77\times10^{-8}$ & 310 \\
+First-law residual, Round 5 & $10^{-5}$ & $4.13\times10^{-6}$ & 164 \\
+First-law residual, Round 6 & $10^{-5}$ & $4.13\times10^{-6}$ & 60 \\
+First-law residual, Round 7 & $10^{-5}$ & $2.35\times10^{-6}$ & 118 \\
+First-law residual, Round 8 & $10^{-5}$ & $7.44\times10^{-6}$ & 53 \\
+Highest Fock level, Rounds 7 and 8 & $10^{-4}$ & $7.48\times10^{-5}$ & 171 \\
+Entropy production, Global, Round 7 & $\ge-10^{-6}$ & $+0.0367$ & Global rows \\
+Entropy production, Global, Round 8 & $\ge-10^{-6}$ & $+0.0010$ & Global rows \\
+Entropy production, Local, Round 7 & none (control) & $-0.0182$ & 5 rows at $T=0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Main Results}
+
+\subsection*{Baseline: storage with equal discharge controls}
+
+The reference is an uncoupled four-qubit battery that starts with more energy but decays faster. In Round 5 it was discharged with local pulses only, which made the dimers look better than they are. Round 6 gave both batteries the same five-channel two-qubit control set. The storage time after which dimers return more work then moved from $1.24$ to $2.09$ at $T=0$, and from $1.16$ to $1.69$ at $k_BT/\omega_0=0.15$ (Fig.~\ref{fig:r6}). After a storage time of $6$ at $k_BT/\omega_0=0.15$, the dimers return $2.433\pm0.031$ units, which is $67.1\%$ of the charging work; the uncoupled battery returns $0.519\pm0.040$. Dimers without the gap return $2.036$, so most of the advantage comes from the dark states and a smaller part from the gap. Re-optimizing both discharges with one optimizer gives crossovers of $1.97$ and $1.85$, so the precise values depend on pulse quality.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.80\linewidth]{r6_fair_discharge_and_rtn.png}
+\caption{Round 6. (a) Extracted work against storage time at $k_BT/\omega_0=0.15$ for dimers with the gap and for the uncoupled battery with local and with two-qubit discharge. (b) Round-trip efficiency. (c) Round-trip efficiency (left axis) and net gain over the passive battery (right axis) against exchange noise $\delta J$; the box lists the reduction of the spread. (d) Ergotropy of the averaged state under random telegraph noise. Labels in all figures are in Polish.}
+\label{fig:r6}
+\end{figure}
+
+\subsection*{A. Polariton-Shifted Forbidden Purcell Resonance}
+
+For equal couplings the singlet is dark. With $g_{1,2}=g_0(1\pm\delta g)$ the cavity connects $\ket{S,0}$ to $\ket{gg,1}$ with strength $\geff=\sqrt2\,g_0\,\delta g$, and it connects the bright state $\ket{T_0,0}$ to the same $\ket{gg,1}$ with $g_B=\sqrt2\,g_0$. For $\Delta_{\mathrm{gap}}=1$, with energies measured from the singlet, the no-jump evolution in the basis $\{\ket{S,0},\ket{gg,1},\ket{T_0,0}\}$ follows
+\begin{equation}
+H_{\mathrm{eff}}^{(3)}=
+\begin{pmatrix}
+0 & \geff & 0\\
+\geff & \Delta_c+4\Jgap-i\kappa/2 & g_B\\
+0 & g_B & 4\Jgap
+\end{pmatrix}.
+\label{eq:heff}
+\end{equation}
+Without the third level, the leak is resonant at the bare value $\Delta_c=-4\Jgap$. With it, the photon state and the bright triplet form two mixed levels. The singlet leaks resonantly when the lower one reaches zero energy. Setting the determinant of the lower $2\times2$ block to zero for $\kappa\to0$ gives
+\begin{equation}
+(\Delta_c^\star+4\Jgap)\,4\Jgap=g_B^2
+\quad\Longrightarrow\quad
+\Delta_c^\star=-4\Jgap+\frac{g_B^2}{4\Jgap}.
+\label{eq:shift}
+\end{equation}
+For $g_0=0.30$ and $\Jgap=0.25$ this is $\Delta_c^\star=-0.82$ instead of $-1.00$. The leak is a form of the Purcell effect~\cite{purcell1946}, the emission enhanced by a resonant cavity, which has also been observed for donor spins in silicon~\cite{bienfait2016}.
+
+Figure~\ref{fig:purcell} compares the model with master-equation results from QuTiP~\cite{johansson2013,lambert2026}.
+In all eight scans at $g_0=0.30$ the long-time leak rate is largest at the grid point $-0.82$; the neighbouring points are $-0.85$ and $-0.80$. The survival probability after a finite time $\tau=6$ is lowest at $-0.85$. Equation~\eqref{eq:heff} reproduces this survival probability with a root-mean-square error of at most $1.65\times10^{-8}$. This agreement is expected, because at $T=0$ with cavity loss only, Eq.~\eqref{eq:heff} contains the complete one-excitation dynamics. It checks the formula and the code and is not independent physical evidence. An independent check is the Global equation at $k_BT/\omega_0=0.15$. Its stored ergotropy falls to $0.222$ at $\Delta_c=-0.82$, compared with $0.864$ at $-0.90$, $0.783$ at $-0.75$ and $1.500$ at $-1.00$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.84\linewidth]{r8_analytic_purcell_resonance.png}
+\caption{Round 8, Stage 1. (a) Singlet leak rate against cavity detuning: QuTiP (points), three-level eigenvalue (blue) and bare two-level model (red dashed) for $g_0=0.30$; green marks $g_0=0.10$. The eigenvalue gives the position of the peak but overestimates its height ($R^2=0.82$). (b) Singlet survival at $\tau=6$ for $\kappa=0.05$ and $\delta g=15\%$. (c) Stored ergotropy in the Global and Local equations. (d) Half-width of the keep-out zone for $95\%$ survival against coupling asymmetry.}
+\label{fig:purcell}
+\end{figure}
+
+For design purposes we ask which detunings must be avoided to keep $95\%$ of the singlet after $\tau=6$ (Table~\ref{tab:keepout}). At $\kappa=0.20$ no zone is needed up to $\delta g=10\%$. At $\delta g=15\%$ the zone is wide, from $-1.41$ to $-0.24$.
+
+\begin{table}[ht]
+\centering
+\caption{Three-level keep-out zone for $95\%$ singlet survival at $\tau=6$, for $g_0=0.30$ and $\Jgap=0.25$.}
+\label{tab:keepout}
+\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$\kappa$ & $\delta g$ & Zone in $\Delta_c$ & Half-width \\
+\midrule
+$0.20$ & up to $10\%$ & none & $0$ \\
+$0.20$ & $15\%$ & $[-1.41,\,-0.24]$ & $0.585$ \\
+$0.05$ & $10\%$ & $[-0.995,\,-0.74]$ & $0.127$ \\
+$0.05$ & $15\%$ & $[-1.415,\,-0.24]$ & $0.588$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two limits apply. First, the eigenvalue of Eq.~\eqref{eq:heff} does not describe the fitted long-time decay rate for $\kappa=0.05$ and $\delta g\le5\%$ (negative $R^2$), although the survival at $\tau=6$ still agrees. Second, the depth of the dip is not settled. At $\Delta_c=-0.82$ the Local equation leaves $1.833$ units of ergotropy where the Global equation leaves $0.222$. The full-secular approximation is weakest at this point, because the splitting $2\geff=0.085$ is smaller than $\kappa=0.20$.
+
+\subsection*{B. Jointly Robust Charge-Noise Control}
+
+In silicon, charge noise changes the exchange coupling, and this affects the two-qubit gates as well as the gap. With the Round 6 pulses, the spread of extracted work is $2.97$ times smaller than for the passive battery at $\delta J=5\%$, but the two spreads are equal at $\delta J=30\%$. In Round 7 we optimized charging and discharge pulses with a discrete-adjoint gradient method, in the spirit of GRAPE~\cite{khaneja2005}, on $13$ design points at once. Numerical optimization is known to find pulses that stay accurate within a chosen error window~\cite{goerz2014}. These points cover frequency errors of $\pm3\%$ and exchange errors of $\pm20\%$, under the same norm limit.
+
+\begin{table}[ht]
+\centering
+\caption{Exchange noise on gap and gates: mean extracted work $W$, round-trip efficiency $\eta$, and reduction $\sigma_{\mathrm{red}}$ of the spread relative to the Round 6 passive battery. The last column compares with a passive battery that was re-optimized by the same method. $50$ noise realizations, $k_BT/\omega_0=0.15$.}
+\label{tab:robust}
+\small
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Round 6 pulses} & \multicolumn{3}{c}{Round 7 pulses} & vs.\ re-optimized \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$\delta J$ & $W$ & $\eta$ & $\sigma_{\mathrm{red}}$ & $W$ & $\eta$ & $\sigma_{\mathrm{red}}$ & passive, $\sigma_{\mathrm{red}}$ \\
+\midrule
+$5\%$  & $2.426$ & $66.9\%$ & $2.97$ & $2.361$ & $63.0\%$ & $2.96$ & $1.85$ \\
+$10\%$ & $2.406$ & $66.5\%$ & $2.34$ & $2.352$ & $62.8\%$ & $2.50$ & $1.53$ \\
+$15\%$ & $2.373$ & $65.8\%$ & $1.72$ & $2.338$ & $62.5\%$ & $2.16$ & $1.25$ \\
+$20\%$ & $2.327$ & $64.8\%$ & $1.32$ & $2.318$ & $62.0\%$ & $1.95$ & $1.01$ \\
+$25\%$ & $2.269$ & $63.5\%$ & $1.11$ & $2.289$ & $61.4\%$ & $1.79$ & $0.84$ \\
+$30\%$ & $2.200$ & $61.9\%$ & $1.00$ & $2.252$ & $60.5\%$ & $1.65$ & $0.72$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.80\linewidth]{r7_jointly_robust_control.png}
+\caption{Round 7, Stage 2. (a) Round-trip efficiency and (b) spread of extracted work against exchange noise. (c) Reduction of the spread; the twofold limit is crossed at $12.7\%$ (Round 6 pulses) and $18.8\%$ (Round 7 pulses). (d) Gate times.}
+\label{fig:robust}
+\end{figure}
+
+By interpolation, the reduction drops below a factor of two at $\delta J=12.75\%$ for the old pulses and at $18.83\%$ for the new ones (Table~\ref{tab:robust}, Fig.~\ref{fig:robust}). At $30\%$ noise the spread falls from $0.186$ to $0.113$. The price is a total gate time of $8.00$ instead of $5.49$ and an efficiency loss of $1.4$ to $3.9$ percentage points. The last column gives a necessary warning. A passive battery re-optimized with the same variance penalty also has a small spread, and above $20\%$ noise its spread is smaller than that of the dimers. It pays with efficiency, which falls to between $42.5\%$ and $43.6\%$.
+
+\subsection*{C. Work-Free Sequential Extraction, Battery-to-Load Ergotropy and Multi-Dimer Scaling}
+
+\paragraph{Trigger.} A differential detuning $H_{\mathrm{trig}}=\tfrac12\Delta_{\mathrm{trig}}(t)(\sigma^z_1-\sigma^z_2)$ commutes with $H_B$ and rotates $\ket{S}$ into the bright $\ket{T_0}$, which then emits into the cavity. With noise, the work of the trigger itself is at most $5.6\times10^{-5}$ in absolute value.
+
+\paragraph{Trapping and reabsorption.} If $M$ dimers are triggered together, the register starts in $\ket{T_0}^{\otimes M}$. This state decomposes into sectors of total spin $J$ with weights $P_J$, and each sector can emit only $J$ photons. The trapped share of the energy is therefore
+\begin{equation}
+f_{\mathrm{trap}}=\sum_J P_J\left(1-\frac{J}{M}\right)=\frac13,\ \frac25,\ \frac{17}{35}\quad\text{for } M=2,3,4 .
+\end{equation}
+The simulations give $33.48\%$, $40.07\%$ and $48.62\%$. Releasing the dimers one after another avoids this trap but opens a second one, because an empty dimer absorbs the next photon. Detuning each empty dimer from the cavity solves the problem. In the ideal four-qubit case of Round 7, the emitted share is $62.0\%$ for simultaneous release, $72.1\%$ for sequential release and $94.4\%$ for sequential release with detuning. After realistic storage the last protocol emits $2.435\pm0.011$ units, or $67.1\%$ of the charging work. If the work paid to detune the empty dimer is subtracted, about $64.2\%$ remains. The emitted light is incoherent: the coherent part is at most $3\times10^{-4}$.
+
+\paragraph{From energy to work.} Emitted energy is not yet work. A receiver qubit with excited population $p_e$ and no coherence holds the ergotropy
+\begin{equation}
+\Wload=\omega_0\max(0,\,2p_e-1),
+\end{equation}
+so it is useful only if $p_e>1/2$. We compare two ways to fill the receiver (Table~\ref{tab:load}, Fig.~\ref{fig:load}). In Scheme~A the cavity works as a bus. The receiver couples with $\sqrt2\,g_0$, and a complete swap takes $\pi/(2g_0)$. In Scheme~B the battery cavity emits into a one-way waveguide and a static receiver absorbs the field. Scheme~B uses the cascaded input-output description~\cite{gardiner1985,gardiner1993}.
+
+\begin{table}[ht]
+\centering
+\caption{Work delivered to receiver qubits. For ideal cases the efficiency refers to the stored energy. For noisy cases it refers to the charging work and is given before and after subtraction of switching costs. The row marked with a dagger is preliminary and not part of the validated records.}
+\label{tab:load}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Configuration & Linewidth & $p_e$ & $\Wload$ & Efficiency \\
+\midrule
+A, ideal, $N=2$ & $\kappa=0.02$ & $0.974$ & $1.897$ & $94.9\%$ \\
+A, ideal, $N=2$ & $\kappa=0.05$ & $0.938$ & $1.751$ & $87.5\%$ \\
+A, ideal, $N=4$ & $\kappa=0.02$ & $0.974,\ 0.974$ & $3.795$ & $94.9\%$ \\
+A, noisy, $N=4$ & $\kappa=0.02$ & $0.686,\ 0.609$ & $1.179\pm0.047$ & $32.5\%$ / $32.0\%$ \\
+A, noisy, $N=4$ & $\kappa=0.05$ & $0.660,\ 0.587$ & $0.989\pm0.046$ & $27.3\%$ / $26.7\%$ \\
+B, ideal, $N=2$ & $\kappa_B=0.20$ & $\le0.405$ & $0$ & $0\%$ \\
+B, noisy, $N=4$ & $\kappa_B=0.20$ & $0.299$ & $0.0001$ & $0.0\%$ \\
+B, ideal, $N=2\,^\dagger$ & $\kappa_B=1.20$ & $0.691$ & $0.766$ & $38.3\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.84\linewidth]{r8_battery_to_load_ergotropy.png}
+\caption{Round 8, Stage 2. (a) Population of one receiver qubit for the cavity bus and for the cascaded link. (b) Best population in the cascaded link against the ratio of linewidths; lines mark $p_e=0.5$ and $4e^{-2}$. (c) Ideal sequential transfer from two dimers. (d) End-to-end efficiency of the noisy four-qubit battery; the two bars at $67.1\%$ are emitted energy and direct two-qubit discharge, not receiver ergotropy.}
+\label{fig:load}
+\end{figure}
+
+With $\kappa_B=0.20$ the photon leaves the battery cavity with Rabi oscillations, and the static receiver never passes $p_e=0.405$. It receives energy but no extractable work. In the overdamped regime, $\kappa_B=1.20$, the receiver reaches $p_e=0.691$. This exceeds $4e^{-2}\approx0.541$, the best value for a static receiver and a decaying exponential pulse~\cite{wang2011}. Perfect absorption would need a time-reversed, rising pulse~\cite{stobinska2009}. It happens when the receiver linewidth matches the effective emission rate $4g_B^2/\kappa_B=0.60$.
+The overdamped runs have first-law residuals from $3.6\times10^{-5}$ to $8.6\times10^{-5}$, above our limit of $10^{-5}$. We treat them as an indication that needs a finer time step, not as a validated result.
+
+\paragraph{Scaling.} Table~\ref{tab:scaling} and Fig.~\ref{fig:scaling} show two to four dimers in one cavity. Empty dimers are parked at different detunings up to $\Delta_{\max}$. Without noise, limited bandwidth costs up to $7.5$ percentage points for four dimers ($82.4\%$ at $5g_0$ against $89.9\%$ at $25g_0$). With noise, the net efficiency stays above $60\%$ only up to three dimers, $M_{\max}=3$ ($N=6$), for bandwidths of $10g_0$ and $15g_0$. Most of this limit comes from local noise during the longer sequence and from switching work. Frequency crowding alone does not set it.
+
+\begin{table}[ht]
+\centering
+\caption{Emission from $M$ dimers in one cavity ($g_0=0.30$, $\kappa=0.20$). Noisy columns give the net efficiency after switching costs.}
+\label{tab:scaling}
+\small
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+& & & \multicolumn{3}{c}{Ideal, sequential, $\Delta_{\max}/g_0$} & \multicolumn{3}{c}{Noisy, net, $\Delta_{\max}/g_0$} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}
+$M$ & Trapped share & No detuning & $5$ & $10$ & $25$ & $10$ & $15$ & $25$ \\
+\midrule
+$2$ & $33.48\%$ & $70.6\%$ & $89.8\%$ & $89.5\%$ & $89.4\%$ & $68.3\%$ & $67.4\%$ & $65.5\%$ \\
+$3$ & $40.07\%$ & $61.5\%$ & $90.7\%$ & $89.9\%$ & $89.5\%$ & $62.3\%$ & $61.3\%$ & $59.3\%$ \\
+$4$ & $48.62\%$ & $53.2\%$ & $82.4\%$ & $87.5\%$ & $89.9\%$ & $56.4\%$ & $55.1\%$ & $53.4\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.84\linewidth]{r8_scaling_frequency_crowding.png}
+\caption{Round 8, Stage 3. (a) Ideal emitted share against the number of dimers. (b, c) Effect of limited detuning bandwidth without noise. (d) Emitted (solid) and net (dashed) efficiency with noise; the red line marks $60\%$.}
+\label{fig:scaling}
+\end{figure}
+
+\section{Limitations and Experimental Outlook}
+
+\begin{itemize}
+\item \textbf{Collective noise is an assumption.} The gain needs local decay ten times weaker than collective decay. Isolated Si/SiGe quantum dots do not have this property, so a shared microwave resonator would be needed.
+\item \textbf{Temperature.} For typical transmon parameters ($5$~GHz, $15$~mK, couplings of $50$ to $100$~MHz) the estimated round-trip efficiency falls to between $30.2\%$ and $51.4\%$.
+\item \textbf{Model dependence.} In Round 4 the net gain from the gap is $+0.051$ in the Local equation and between $+0.466$ and $+0.483$ in the Global equation ($r=0.10$, $\Jgap=0.25$, $T=0$). Receiver transfer and scaling use the Local equation in a subspace without thermal photons.
+\item \textbf{Small samples.} The noisy scaling runs use $8$, $4$ and $2$ noise realizations for two, three and four dimers and start from ideal singlets. The noisy four-qubit transfer uses $15$ realizations.
+\item \textbf{Pulses are not proven optimal.} Extracted-work values are lower bounds.
+\item \textbf{Gate time and bandwidth.} Robust pulses need $46\%$ more time, and wider detuning costs $2.9$ to $3.1$ percentage points of net efficiency between $10g_0$ and $25g_0$.
+\end{itemize}
+
+The most direct experimental test is the position of the leak. One dimer with a known coupling asymmetry in a tunable resonator should lose its singlet population fastest at the detuning of Eq.~\eqref{eq:shift}, and this point should move with $g_0^2$. On the theory side, the next steps are a finer time step for the overdamped cascaded runs, time-dependent couplings in Scheme~B, which allow complete transfer between distant nodes in principle~\cite{cirac1997}, and a master equation that stays reliable when $\geff$ and $\kappa$ are comparable.
+
+\section{Reproducibility and Verification}
+
+Code, data and figures are available at \url{https://github.com/Mursha3/open-quantum-battery} under the MIT License. Version 1.0.0, which this note describes, is archived at \url{https://doi.org/10.5281/zenodo.25416979}. After \code{pip install -r requirements.txt}, the command
+\begin{center}
+\code{python verify_all.py}
+\end{center}
+runs $45$ unit tests, checks the physics columns of all eight CSV tables ($849$ records) and confirms that all reports and figures are present. It takes less than $90$ seconds. It checks stored records and does not repeat the simulations; the scripts \code{r6_*.py}, \code{r7_*.py} and \code{r8_*.py} compute the results again.
+
+The project was built in an iterative loop with AI assistants, which proposed hypotheses, wrote code and drafted the reports and this note. Results were accepted only after they passed the deterministic checks of Table~\ref{tab:validation}. The loop corrected several of its own claims. A ferromagnetic gap that looked useful in Round 3 needs $0.516$ units of switching work and gives a net loss of $0.459$ (Round 4). The crossover time of Round 5 relied on an unequal comparison (Round 6). These checks show that the numbers follow from the model. They do not show that the model describes a device, and the work has not been peer reviewed.
+
+\begin{thebibliography}{99}
+
+\bibitem{allahverdyan2004}
+A.~E. Allahverdyan, R.~Balian, and Th.~M. Nieuwenhuizen,
+``Maximal work extraction from finite quantum systems,''
+\emph{Europhys. Lett.} \textbf{67}, 565 (2004).
+
+\bibitem{alicki2013}
+R.~Alicki and M.~Fannes,
+``Entanglement boost for extractable work from ensembles of quantum batteries,''
+\emph{Phys. Rev. E} \textbf{87}, 042123 (2013).
+
+\bibitem{quach2020}
+J.~Q. Quach and W.~J. Munro,
+``Using dark states to charge and stabilize open quantum batteries,''
+\emph{Phys. Rev. Applied} \textbf{14}, 024092 (2020).
+
+\bibitem{khoudiri2026}
+A.~Khoudiri, A.~Ullah, A.~El Allati, and \"O.~E. M\"ustecapl{\i}o\u{g}lu,
+``Collective-dissipation-induced dark and metastable-like states for enhanced quantum battery performance,''
+arXiv:2608.09693 (2026).
+
+\bibitem{cheng2026}
+J.-J. Cheng and M.-L. Hu,
+``Extractable work from collective dark-state charging of quantum batteries,''
+arXiv:2611.15416 (2026).
+
+\bibitem{grazi2026}
+R.~Grazi, D.~Farina, N.~Traverso Ziani, and D.~Ferraro,
+``Charging quantum batteries via dissipative quenches,''
+arXiv:2604.08151 (2026).
+
+\bibitem{jawad2026}
+T.~Z. Jawad,
+``Ergotropy protection via cavity detuning in collective open quantum batteries,''
+arXiv:2605.04042 (2026).
+
+\bibitem{mi2018}
+X.~Mi, M.~Benito, S.~Putz, D.~M. Zajac, J.~M. Taylor, G.~Burkard, and J.~R. Petta,
+``A coherent spin--photon interface in silicon,''
+\emph{Nature} \textbf{555}, 599 (2018).
+
+\bibitem{samkharadze2018}
+N.~Samkharadze \emph{et al.},
+``Strong spin-photon coupling in silicon,''
+\emph{Science} \textbf{359}, 1123 (2018).
+
+\bibitem{lindblad1976}
+G.~Lindblad,
+``On the generators of quantum dynamical semigroups,''
+\emph{Commun. Math. Phys.} \textbf{48}, 119 (1976).
+
+\bibitem{levy2014}
+A.~Levy and R.~Kosloff,
+``The local approach to quantum transport may violate the second law of thermodynamics,''
+\emph{Europhys. Lett.} \textbf{107}, 20004 (2014).
+
+\bibitem{hofer2017}
+P.~P. Hofer \emph{et al.},
+``Markovian master equations for quantum thermal machines: local versus global approach,''
+\emph{New J. Phys.} \textbf{19}, 123037 (2017).
+
+\bibitem{spohn1978}
+H.~Spohn,
+``Entropy production for quantum dynamical semigroups,''
+\emph{J. Math. Phys.} \textbf{19}, 1227 (1978).
+
+\bibitem{purcell1946}
+E.~M. Purcell,
+``Spontaneous emission probabilities at radio frequencies,''
+\emph{Phys. Rev.} \textbf{69}, 681 (1946).
+
+\bibitem{bienfait2016}
+A.~Bienfait \emph{et al.},
+``Controlling spin relaxation with a cavity,''
+\emph{Nature} \textbf{531}, 74 (2016).
+
+\bibitem{johansson2013}
+J.~R. Johansson, P.~D. Nation, and F.~Nori,
+``QuTiP 2: A Python framework for the dynamics of open quantum systems,''
+\emph{Comput. Phys. Commun.} \textbf{184}, 1234 (2013).
+
+\bibitem{lambert2026}
+N.~Lambert \emph{et al.},
+``QuTiP 5: The Quantum Toolbox in Python,''
+\emph{Phys. Rep.} \textbf{1153}, 1 (2026).
+
+\bibitem{khaneja2005}
+N.~Khaneja, T.~Reiss, C.~Kehlet, T.~Schulte-Herbr\"uggen, and S.~J. Glaser,
+``Optimal control of coupled spin dynamics: design of NMR pulse sequences by gradient ascent algorithms,''
+\emph{J. Magn. Reson.} \textbf{172}, 296 (2005).
+
+\bibitem{goerz2014}
+M.~H. Goerz, E.~J. Halperin, J.~M. Aytac, C.~P. Koch, and K.~B. Whaley,
+``Robustness of high-fidelity Rydberg gates with single-site addressability,''
+\emph{Phys. Rev. A} \textbf{90}, 032329 (2014).
+
+\bibitem{gardiner1985}
+C.~W. Gardiner and M.~J. Collett,
+``Input and output in damped quantum systems: Quantum stochastic differential equations and the master equation,''
+\emph{Phys. Rev. A} \textbf{31}, 3761 (1985).
+
+\bibitem{gardiner1993}
+C.~W. Gardiner,
+``Driving a quantum system with the output field from another driven quantum system,''
+\emph{Phys. Rev. Lett.} \textbf{70}, 2269 (1993).
+
+\bibitem{wang2011}
+Y.~Wang, J.~Min\'a\v{r}, L.~Sheridan, and V.~Scarani,
+``Efficient excitation of a two-level atom by a single photon in a propagating mode,''
+\emph{Phys. Rev. A} \textbf{83}, 063842 (2011).
+
+\bibitem{stobinska2009}
+M.~Stobi\'nska, G.~Alber, and G.~Leuchs,
+``Perfect excitation of a matter qubit by a single photon in free space,''
+\emph{Europhys. Lett.} \textbf{86}, 14007 (2009).
+
+\bibitem{cirac1997}
+J.~I. Cirac, P.~Zoller, H.~J. Kimble, and H.~Mabuchi,
+``Quantum state transfer and entanglement distribution among distant nodes in a quantum network,''
+\emph{Phys. Rev. Lett.} \textbf{78}, 3221 (1997).
+
+\end{thebibliography}
+
+\end{document}
